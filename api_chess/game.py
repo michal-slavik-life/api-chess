@@ -179,6 +179,19 @@ class Runner:
                 self._emit_finished("stopped: %s" % exc)
                 return
 
+            # The side to move thinks during the blocking LLM call above.
+            # Charge that elapsed time to its clock now (before the move is
+            # committed) and re-check the time flag: a side that runs out of
+            # time while thinking loses, and the move it was making does not
+            # count.
+            flagged = self.clock.tick()
+            if flagged is not None:
+                winner = "b" if flagged == "w" else "w"
+                self.result = "1-0" if winner == "w" else "0-1"
+                self._emit_finished("time flag: %s lost on time"
+                                    % ("White" if flagged == "w" else "Black"))
+                return
+
             move = self.board.parse_san(san)
             self.board.push(move)
             number = len(self.records) // 2 + 1

@@ -78,7 +78,7 @@ class ClockDial(tk.Canvas):
                              fill=TEXT_COLOR,
                              font=("TkDefaultFont", max(9, int(radius / 4)),
                                    "bold"))
-        self.create_text(cx, 10, text=self.label_text, fill="#dddddd",
+        self.create_text(cx, 10, text=self.label_text, fill="#000000",
                          font=("TkDefaultFont", 9, "bold"))
 
 

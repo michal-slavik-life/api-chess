@@ -297,7 +297,7 @@ class ChessApp:
         # Keep clock dials live between move events.
         if self.runner is not None:
             self.clock_panel.update_clocks(
-                dict(self.runner.clock.remaining),
+                self.runner.clock.display_remaining(),
                 self.runner.clock.side_to_move,
                 self.runner.clock.running and not self.runner.pause_event.is_set())
         self.root.after(POLL_MS, self._poll_events)

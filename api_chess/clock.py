@@ -86,6 +86,20 @@ class ChessClock:
     def remaining_for(self, side: str) -> float:
         return self.remaining[side]
 
+    def display_remaining(self) -> Dict[str, float]:
+        """Snapshot for display: like ``remaining`` but the time elapsed since
+        the last tick is charged to the side to move, so the dials count down
+        smoothly in real time between moves instead of jumping per move.
+        Read-only — it never alters the clock's state.
+        """
+        rem = dict(self.remaining)
+        if self._running:
+            elapsed = self._time_fn() - self._last
+            if elapsed > 0:
+                rem[self.side_to_move] = max(
+                    0.0, rem[self.side_to_move] - elapsed)
+        return rem
+
     def flagged_side(self) -> Optional[str]:
         """Side whose clock is at zero, if any."""
         for side in ("w", "b"):
