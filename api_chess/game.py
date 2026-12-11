@@ -162,6 +162,15 @@ class Runner:
         # anyway would make the dials count down while the game is paused.
         if not self.pause_event.is_set():
             self.clock.start()
+        try:
+            self._run_loop()
+        finally:
+            # Game over (checkmate, time flag, MoveError) or stop request:
+            # freeze the dials so the clock never keeps counting down on a
+            # finished game (the UI polls display_remaining for the dial).
+            self.clock.pause()
+
+    def _run_loop(self) -> None:
         while not self.stop_event.is_set():
             if self.pause_event.is_set():
                 self.pause_event.wait(0.05)

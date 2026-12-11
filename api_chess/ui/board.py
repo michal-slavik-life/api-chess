@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Michal Slavik <michal@slavik.life>
 """2D chessboard rendering on a Tkinter Canvas.
 
-Standard orientation: rank 8 at the top, rank 1 at the bottom, file a at
-the left; black pieces at the top, white at the bottom. Pieces are drawn
+Orientation (Michal, 2026-12-11): white pieces at the top, black at the
+bottom; rank 1 at the top, rank 8 at the bottom, file a at the left. Pieces are drawn
 with Unicode chess glyphs (filled silhouettes tinted white/black) - no
 external image assets. The board scales with the window.
 """
@@ -64,16 +64,16 @@ class BoardView(tk.Frame):
         label_font = max(7, int(square_size * 0.22))
 
         board = self._board
-        for row in range(8):          # row 0 = rank 8 (top)
+        for row in range(8):          # row 0 = rank 1 (top; white up)
             for col in range(8):      # col 0 = file a (left)
                 x1 = offset_x + col * square_size
                 y1 = offset_y + row * square_size
                 x2 = x1 + square_size
                 y2 = y1 + square_size
-                color = LIGHT_SQUARE if (row + col) % 2 == 0 else DARK_SQUARE
+                color = LIGHT_SQUARE if (row + col) % 2 == 1 else DARK_SQUARE
                 canvas.create_rectangle(x1, y1, x2, y2, fill=color, width=0)
                 if board is not None:
-                    sq = square(col, 7 - row)
+                    sq = square(col, row)
                     piece = board.piece_at(sq)
                     if piece is not None:
                         piece_color, piece_type = piece
@@ -88,13 +88,13 @@ class BoardView(tk.Frame):
                 if row == 7:
                     canvas.create_text((x1 + x2) / 2, y2 - label_font / 2 - 1,
                                        text=chess_engine.FILE_NAMES[col],
-                                       fill=DARK_SQUARE if (row + col) % 2 == 0
+                                       fill=DARK_SQUARE if (row + col) % 2 == 1
                                        else LIGHT_SQUARE,
                                        font=("TkDefaultFont", label_font, "bold"))
                 if col == 0:
                     canvas.create_text(x1 + label_font / 2 + 1,
                                        (y1 + y2) / 2,
-                                       text=str(8 - row),
-                                       fill=DARK_SQUARE if (row + col) % 2 == 0
+                                       text=str(row + 1),
+                                       fill=DARK_SQUARE if (row + col) % 2 == 1
                                        else LIGHT_SQUARE,
                                        font=("TkDefaultFont", label_font, "bold"))
