@@ -1,0 +1,5 @@
+# Runtime dependencies (all permissively licensed).
+# The chess engine is first-party (api_chess/chess_engine.py, Apache-2.0);
+# python-chess is NOT used because every release on PyPI is GPL-3.0+,
+# which violates the permissive-licenses-only constraint.
+requests>=2.28  # Apache-2.0
