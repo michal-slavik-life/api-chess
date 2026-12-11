@@ -60,13 +60,21 @@ class Engine:
 
     @staticmethod
     def build_messages(board: Board, history: List[str]) -> List[Dict[str, str]]:
-        """System prompt + position context for the model."""
+        """System prompt + position context for the model.
+
+        The side to move is stated explicitly: small models otherwise
+        guess the turn from the move list and regularly answer with a
+        move for the wrong side, which ends the game after the retries.
+        """
         moves_text = " ".join(history) if history else "none (starting position)"
+        side = "White" if board.turn == WHITE else "Black"
         return [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user",
-             "content": ("Moves so far: %s\nCurrent position FEN: %s\n"
-                         "Play your move now." % (moves_text, board.fen()))},
+             "content": ("You are playing %s. Moves so far: %s\n"
+                         "Current position FEN: %s\n"
+                         "It is your move. Play your move now."
+                         % (side, moves_text, board.fen()))},
         ]
 
     def play_next_move(self, board: Board,
