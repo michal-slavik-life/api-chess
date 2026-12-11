@@ -12,6 +12,7 @@ testable offline. Move legality uses the first-party chess_engine module
 from __future__ import annotations
 
 import threading
+import time
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional
 
@@ -45,6 +46,10 @@ class MoveError(Exception):
 class Engine:
     """Produces one move per call, validated against the board position."""
 
+    # Pause between move attempts (seconds). A short network blip then does
+    # not exhaust the retry limit within milliseconds.
+    RETRY_DELAY_SECONDS = 2.0
+
     def __init__(self, client: Callable[[Side, List[Dict[str, str]]],
                                        "tuple[str, Optional[int]]"],
                  retry_limit: int = 3) -> None:
@@ -75,6 +80,10 @@ class Engine:
         messages = self.build_messages(board, history)
         last_error = "unknown error"
         for attempt in range(self.retry_limit):
+            if attempt:
+                # Brief wait before retrying so a short network blip does
+                # not exhaust the retry limit within milliseconds.
+                time.sleep(self.RETRY_DELAY_SECONDS)
             try:
                 text, tokens = self.client("w" if board.turn == WHITE else "b",
                                            messages)
@@ -148,7 +157,11 @@ class Runner:
     # -- main loop ----------------------------------------------------------
     def run(self) -> None:
         """Run until game end, stop request, or fatal error. Blocking."""
-        self.clock.start()
+        # Start the clock only when no pause is pending: pause may be set
+        # before this thread reaches here (UI race), and starting the clock
+        # anyway would make the dials count down while the game is paused.
+        if not self.pause_event.is_set():
+            self.clock.start()
         while not self.stop_event.is_set():
             if self.pause_event.is_set():
                 self.pause_event.wait(0.05)

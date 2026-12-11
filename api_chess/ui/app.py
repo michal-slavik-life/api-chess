@@ -213,7 +213,11 @@ class ChessApp:
         return call
 
     def toggle_pause(self) -> None:
-        if self.runner is None:
+        # Only pause a game that is actually running; pausing a finished or
+        # not-yet-started game would show a misleading "Paused" status while
+        # a later Start runs the clock anyway.
+        if self.runner is None or self.worker is None \
+                or not self.worker.is_alive():
             return
         if self.runner.pause_event.is_set():
             self.runner.set_pause(False)
