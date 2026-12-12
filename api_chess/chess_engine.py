@@ -529,9 +529,18 @@ class Board:
         r"^(?P<piece>[KQRBN])?(?P<dis>[a-h1-8]*)(x)?(?P<dest>[a-h][1-8])"
         r"(?:=(?P<promo>[KQRBN]))?$", re.IGNORECASE)
 
+    # From-to coordinate notation, e.g. "e2e4", "e2-e4", "Qe2-e4", "Nf3-d4",
+    # "e7-e8=Q". Small models drift into this instead of SAN; from+to is
+    # unambiguous in chess, so it is accepted as a first-class input.
+    _COORD_RE = re.compile(
+        r"^(?P<piece>[KQRBN])?(?P<from>[a-h][1-8])-?(?P<to>[a-h][1-8])"
+        r"(?:=(?P<promo>[KQRBN]))?$", re.IGNORECASE)
+
     def parse_san(self, san: str) -> Move:
         """Parse SAN into a legal Move; raises ValueError if invalid."""
         text = san.strip().replace(" ", "")
+        # Models sometimes leak a "..." black-move prefix (e.g. "...b6").
+        text = text.lstrip(".")
         if not text:
             raise ValueError("empty SAN string")
         # Strip check/mate suffixes.
@@ -554,6 +563,34 @@ class Board:
             if len(candidates) != 1:
                 raise ValueError("queenside castling not available/ambiguous: %r"
                                  % san)
+            return candidates[0]
+
+        # From-to coordinate notation (models drift into this instead of SAN).
+        coord = self._COORD_RE.match(text)
+        if coord:
+            from_square = parse_square_name(coord.group("from").lower())
+            to_square = parse_square_name(coord.group("to").lower())
+            candidates = [m for m in self.legal_moves()
+                          if m.from_square == from_square
+                          and m.to_square == to_square]
+            if not candidates:
+                raise ValueError("no legal move %s-%s in this position"
+                                 % (coord.group("from").lower(),
+                                    coord.group("to").lower()))
+            if len(candidates) == 1:
+                return candidates[0]
+            # Several candidates only happen for promotion: honour the suffix
+            # the model gave, else fall back to queen.
+            promo_letter = (coord.group("promo") or "").upper()
+            if promo_letter:
+                want = {"K": KING, "Q": QUEEN, "R": ROOK, "B": BISHOP,
+                        "N": KNIGHT}.get(promo_letter, 0)
+                for m in candidates:
+                    if m.promotion == want:
+                        return m
+            for m in candidates:
+                if m.promotion == QUEEN:
+                    return m
             return candidates[0]
 
         match = self._SAN_RE.match(text)

@@ -11,6 +11,7 @@ testable offline. Move legality uses the first-party chess_engine module
 
 from __future__ import annotations
 
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -27,6 +28,12 @@ SYSTEM_PROMPT = (
 )
 
 Side = str  # "w" or "b"
+
+
+def _log(msg: str) -> None:
+    """Timestamped diagnostic line to stderr (nohup log)."""
+    sys.stderr.write("[game %s] %s\n" % (time.strftime("%H:%M:%S"), msg))
+    sys.stderr.flush()
 
 
 @dataclass
@@ -97,6 +104,8 @@ class Engine:
                                            messages)
             except Exception as exc:  # ApiError or anything else
                 last_error = "API error: %s" % exc
+                _log("attempt %d/%d API error: %s"
+                     % (attempt + 1, self.retry_limit, exc))
                 messages = messages + [
                     {"role": "assistant", "content": "(no response received)"},
                     {"role": "user",
@@ -110,6 +119,8 @@ class Engine:
                 move = board.parse_san(raw)
             except ValueError as exc:
                 last_error = "'%s' is not a legal move (%s)" % (raw, exc)
+                _log("attempt %d/%d illegal move %r: %s"
+                     % (attempt + 1, self.retry_limit, raw, exc))
                 messages = messages + [
                     {"role": "assistant", "content": raw},
                     {"role": "user",

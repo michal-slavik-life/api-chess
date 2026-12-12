@@ -15,6 +15,7 @@ through a queue polled with root.after, so the UI never freezes.
 from __future__ import annotations
 
 import queue
+import sys
 import threading
 import tkinter as tk
 from datetime import datetime
@@ -313,12 +314,20 @@ class ChessApp:
 
     def _handle_event(self, event: dict) -> None:
         kind = event.get("type")
+        stamp = datetime.now().strftime("%H:%M:%S")
         if kind == "move":
+            rec = event["record"]
+            sys.stderr.write("[app %s] move %s%d %s (%s tok)\n"
+                             % (stamp, rec.side, rec.number, rec.san, rec.tokens))
+            sys.stderr.flush()
             self.record_view.add_record(event["record"])
             self.board_view.set_position(Board(fen=event["fen"]))
         elif kind == "finished":
             self.last_result = event.get("result")
             self.last_reason = event.get("reason", "")
+            sys.stderr.write("[app %s] FINISHED result=%r reason=%r\n"
+                             % (stamp, self.last_result, self.last_reason))
+            sys.stderr.flush()
             text = "Game finished."
             if self.last_result:
                 text += " Result: %s" % self.last_result
@@ -326,6 +335,8 @@ class ChessApp:
                 text += " (%s)" % self.last_reason
             self._set_status(text)
         elif kind == "stopped":
+            sys.stderr.write("[app %s] STOPPED\n" % stamp)
+            sys.stderr.flush()
             self._set_status("Stopped. Game ended without a result.")
 
     def _set_status(self, text: str) -> None:
